@@ -1,0 +1,62 @@
+"""Ассемблер учебной виртуальной машины (УВМ), вариант 5.
+
+Переводит текст программы на языке ассемблера в промежуточное
+представление. В режиме тестирования выводит поля и значения каждой
+команды в формате тестов спецификации УВМ.
+"""
+
+import argparse
+import sys
+
+from asm_parser import AsmError, parse_program
+
+UTF8 = "utf-8"
+
+
+def parse_args(argv):
+    """Разбирает аргументы командной строки."""
+    parser = argparse.ArgumentParser(
+        prog="assembler.py",
+        description="Ассемблер учебной виртуальной машины (вариант 5)")
+    parser.add_argument("-i", "--input", required=True,
+                        help="путь к исходному файлу с текстом программы")
+    parser.add_argument("-o", "--output", required=True,
+                        help="путь к двоичному файлу-результату")
+    parser.add_argument("-t", "--test", action="store_true",
+                        help="режим тестирования")
+    return parser.parse_args(argv)
+
+
+def read_source(path):
+    """Читает исходный текст программы."""
+    with open(path, encoding=UTF8) as file:
+        return file.read()
+
+
+def show_program(program):
+    """Печатает промежуточное представление: команду и её поля."""
+    for instruction in program:
+        print(f"{instruction.source:<28} {instruction.command.name:<6} "
+              f"({instruction.describe()})")
+
+
+def main(argv=None):
+    """Точка входа ассемблера. Возвращает код завершения."""
+    options = parse_args(argv)
+    try:
+        program = parse_program(read_source(options.input))
+    except AsmError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    except (OSError, UnicodeDecodeError) as error:
+        print(f"error: cannot read {options.input}: {error}",
+              file=sys.stderr)
+        return 1
+    if options.test:
+        show_program(program)
+    print(f"Instructions: {len(program)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
